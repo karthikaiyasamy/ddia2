@@ -1,0 +1,507 @@
+/* PHSA / BC Health Authority inspired civic palette (zero purple, crisp contrast) */
+:root {
+  --health-blue: #005a9c;
+  --health-blue-dark: #004375;
+  --health-green: #006d2c;
+  --health-teal: #2a7b88;
+  --surface-bg: #ffffff;
+  --surface-subtle: #f3f6f8;
+  --surface-tab-inactive: #e6eef4;
+  --border-color: #cfd8e0;
+  --border-light: #e3e9ee;
+  --text-main: #222831;
+  --text-muted: #52606d;
+  --alert-high-bg: #fcebea;
+  --alert-high-text: #8b1e1e;
+  --alert-med-bg: #fdf5e6;
+  --alert-med-text: #7a4f01;
+  --alert-low-bg: #edf6f0;
+  --alert-low-text: #1b5e34;
+  --accent-gradient: linear-gradient(90deg, #005a9c 0%, #2a7b88 55%, #1f7a38 100%);
+  --pill-gradient: linear-gradient(90deg, #1f7a38 0%, #005a9c 100%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-main);
+  background: var(--surface-bg);
+}
+
+a {
+  color: var(--health-blue);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Header */
+.site-header {
+  background: var(--surface-bg);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.15;
+}
+
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-subtle);
+  color: var(--text-main);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.status-badge.online {
+  border-color: #b7d7c2;
+  background: var(--alert-low-bg);
+  color: var(--alert-low-text);
+}
+
+.status-badge.online .status-dot {
+  background: #1f7a38;
+}
+
+.status-badge.offline {
+  border-color: #e6b8b8;
+  background: var(--alert-high-bg);
+  color: var(--alert-high-text);
+}
+
+.status-badge.offline .status-dot {
+  background: #a61b1b;
+}
+
+/* Simple horizontal nav */
+.site-nav {
+  display: flex;
+  gap: 28px;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--border-light);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.site-nav a {
+  color: var(--text-main);
+}
+
+.site-nav a:hover {
+  color: var(--health-blue);
+  text-decoration: none;
+}
+
+.accent-bar {
+  height: 6px;
+  background: var(--accent-gradient);
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  padding: 28px 0 40px;
+}
+
+.intro-strip {
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.intro-strip h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--health-green);
+}
+
+.intro-strip p {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 720px;
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.section-heading {
+  margin: 0 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--health-green);
+}
+
+/* PHSA-style segmented tabs */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--health-blue);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.mode-tab {
+  appearance: none;
+  border: 0;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--surface-tab-inactive);
+  color: var(--health-blue-dark);
+  transition: background 0.12s ease;
+}
+
+.mode-tab:hover {
+  background: #d8e5ef;
+}
+
+.mode-tab.active {
+  background: var(--health-blue);
+  color: #ffffff;
+}
+
+/* Inline controls */
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.field input,
+.field select,
+.field textarea {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid #9aa5b1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--text-main);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--health-blue);
+  outline-offset: 1px;
+  border-color: var(--health-blue);
+}
+
+.field-sm input {
+  width: 110px;
+}
+
+.btn-primary {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--health-blue);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 20px;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: var(--health-blue-dark);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-gradient {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill-gradient);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 22px;
+  cursor: pointer;
+}
+
+.btn-gradient:hover {
+  filter: brightness(0.95);
+}
+
+.btn-gradient:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Info / timing banner */
+.timing-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  background: var(--surface-subtle);
+  border-left: 4px solid var(--health-blue);
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.timing-bar.push-bar {
+  border-left-color: var(--health-green);
+}
+
+.error-box {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: var(--alert-high-bg);
+  border-left: 4px solid #a61b1b;
+  color: var(--alert-high-text);
+  font-size: 13px;
+}
+
+.success-box {
+  padding: 10px 14px;
+  margin-top: 12px;
+  background: var(--alert-low-bg);
+  border-left: 4px solid var(--health-green);
+  color: var(--alert-low-text);
+  font-size: 13px;
+}
+
+/* Feed Table */
+.table-wrap {
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border-bottom: 2px solid var(--health-blue);
+  color: var(--text-main);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+}
+
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tr:hover td {
+  background: #f9fbfc;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.badge-high,
+.badge-critical {
+  background: var(--alert-high-bg);
+  color: var(--alert-high-text);
+}
+
+.badge-medium {
+  background: var(--alert-med-bg);
+  color: var(--alert-med-text);
+}
+
+.badge-low {
+  background: var(--alert-low-bg);
+  color: var(--alert-low-text);
+}
+
+/* Sidebar panels */
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-top: 4px solid var(--health-green);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+
+.panel-blue {
+  border-top-color: var(--health-blue);
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* PHSA-style Popular topics hairline list */
+.counts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.counts-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 14px;
+}
+
+.counts-list li:last-child {
+  border-bottom: 0;
+}
+
+.counts-label {
+  color: var(--health-blue);
+  font-weight: 500;
+}
+
+.counts-value {
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.muted-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Footer */
+.site-footer {
+  margin-top: auto;
+  border-top: 4px solid var(--health-blue);
+  background: var(--surface-subtle);
+  padding: 16px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .layout-grid {
+    grid-template-columns: 1fr;
+  }
+}

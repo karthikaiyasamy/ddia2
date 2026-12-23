@@ -1,0 +1,20 @@
+# Secrets / local env
+.env
+.env.local
+
+# Backend (Maven)
+backend/target/
+target/
+
+# Frontend (Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Profiling outputs
+*.jfr
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml

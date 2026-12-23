@@ -1,0 +1,249 @@
+<div class="page-shell">
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="4" fill="#edf6f0" stroke="#006d2c" stroke-width="2" />
+            <path d="M18 9v18M9 18h18" stroke="#005a9c" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <div>
+            <div class="brand-title">Clinical Alert Feed</div>
+            <div class="brand-subtitle">DDIA Chapter 2 Companion (Fan-out on Read vs. Write)</div>
+          </div>
+        </div>
+
+        <span class="status-badge" [class.online]="backendOnline" [class.offline]="!backendOnline">
+          <span class="status-dot"></span>
+          {{ backendOnline ? 'API Connected' : 'API Offline' }}
+        </span>
+      </div>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#feed-section">Alert Feed</a>
+        <a href="#post-section">Post Alert</a>
+        <a href="#counts-section">System Counts</a>
+      </nav>
+    </div>
+    <div class="accent-bar"></div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <div class="intro-strip">
+        <h1>Provincial Clinical Alert Monitor</h1>
+        <p>
+          Compare <strong>Pull mode</strong> (fan-out on read from <span class="mono">alerts</span>)
+          and <strong>Push mode</strong> (fan-out on write to <span class="mono">clinician_feed</span>)
+          using your local Spring Boot and Postgres backend.
+        </p>
+      </div>
+
+      <div class="layout-grid">
+        <section id="feed-section" aria-labelledby="feed-heading">
+          <h2 id="feed-heading" class="section-heading">Find a Clinician Feed</h2>
+
+          <div class="mode-tabs" role="tablist" aria-label="Feed mode">
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.active]="mode === 'pull'"
+              [attr.aria-selected]="mode === 'pull'"
+              (click)="selectMode('pull')"
+            >
+              Pull Feed (Read-time Join)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.active]="mode === 'push'"
+              [attr.aria-selected]="mode === 'push'"
+              (click)="selectMode('push')"
+            >
+              Push Feed (Precomputed)
+            </button>
+          </div>
+
+          <form class="controls-row" (ngSubmit)="loadFeed()">
+            <div class="field field-sm">
+              <label for="clinicianId">Clinician ID</label>
+              <input
+                id="clinicianId"
+                name="clinicianId"
+                type="number"
+                min="1"
+                [(ngModel)]="clinicianId"
+              />
+            </div>
+
+            <div class="field field-sm">
+              <label for="limit">Limit</label>
+              <input
+                id="limit"
+                name="limit"
+                type="number"
+                min="1"
+                max="200"
+                [(ngModel)]="limit"
+              />
+            </div>
+
+            <button type="submit" class="btn-primary" [disabled]="loadingFeed">
+              {{ loadingFeed ? 'Loading...' : 'Load Feed' }}
+            </button>
+          </form>
+
+          @if (feedError) {
+            <div class="error-box" role="alert">{{ feedError }}</div>
+          }
+
+          @if (lastLoadMs !== null && !feedError) {
+            <div class="timing-bar" [class.push-bar]="lastLoadMode === 'push'">
+              <span>
+                Loaded <strong>{{ alerts.length }}</strong> alerts via
+                <strong>{{ lastLoadMode }}</strong> mode for Clinician #{{ clinicianId }}.
+              </span>
+              <span class="mono"><strong>{{ lastLoadMs }} ms</strong></span>
+            </div>
+          }
+
+          <div class="table-wrap">
+            @if (alerts.length === 0 && !loadingFeed) {
+              <div class="empty-state">
+                No alerts returned for this clinician and mode. Try posting an alert or checking API status.
+              </div>
+            } @else {
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Patient</th>
+                    <th>Type</th>
+                    <th>Severity</th>
+                    <th>Message</th>
+                    <th>Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (alert of alerts; track alert.id) {
+                    <tr>
+                      <td class="mono">#{{ alert.id }}</td>
+                      <td class="mono">{{ alert.patientId }}</td>
+                      <td>{{ alert.alertType }}</td>
+                      <td>
+                        <span [class]="severityClass(alert.severity)">{{ alert.severity }}</span>
+                      </td>
+                      <td>{{ alert.message }}</td>
+                      <td class="mono">{{ alert.createdAt | date: 'short' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+          <p class="muted-note">
+            Tip: switch between the Pull and Push tabs above to compare browser round-trip time side by side.
+          </p>
+        </section>
+
+        <aside>
+          <section id="post-section" class="panel" aria-labelledby="post-heading">
+            <h2 id="post-heading" class="section-heading">Post a New Alert</h2>
+            <form class="form-stack" (ngSubmit)="submitAlert()">
+              <div class="field">
+                <label for="newAlertMode">Write Mode</label>
+                <select id="newAlertMode" name="newAlertMode" [(ngModel)]="newAlertMode">
+                  <option value="push">push (writes alerts + clinician_feed)</option>
+                  <option value="pull">pull (writes alerts only)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="patientId">Patient ID</label>
+                <input
+                  id="patientId"
+                  name="patientId"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="patientId"
+                />
+              </div>
+
+              <div class="field">
+                <label for="alertType">Alert Type</label>
+                <select id="alertType" name="alertType" [(ngModel)]="alertType">
+                  <option value="FALL_DETECTED">FALL_DETECTED</option>
+                  <option value="HEART_RATE_HIGH">HEART_RATE_HIGH</option>
+                  <option value="LOW_OXYGEN">LOW_OXYGEN</option>
+                  <option value="CODE_BLUE">CODE_BLUE</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="severity">Severity</label>
+                <select id="severity" name="severity" [(ngModel)]="severity">
+                  <option value="HIGH">HIGH</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="LOW">LOW</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="message">Message</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows="2"
+                  [(ngModel)]="message"
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn-gradient" [disabled]="submittingAlert">
+                {{ submittingAlert ? 'Submitting...' : 'Submit Alert >' }}
+              </button>
+            </form>
+
+            @if (createSuccess) {
+              <div class="success-box" role="status">{{ createSuccess }}</div>
+            }
+            @if (createError) {
+              <div class="error-box" role="alert">{{ createError }}</div>
+            }
+          </section>
+
+          <section id="counts-section" class="panel panel-blue" aria-labelledby="counts-heading">
+            <h2 id="counts-heading" class="section-heading">System Counts</h2>
+
+            @if (healthError) {
+              <div class="error-box">{{ healthError }}</div>
+            } @else if (countsList.length === 0) {
+              <div class="empty-state">Waiting for health data...</div>
+            } @else {
+              <ul class="counts-list">
+                @for (item of countsList; track item.key) {
+                  <li>
+                    <span class="counts-label">{{ item.label }}</span>
+                    <span class="counts-value">{{ item.value | number }}</span>
+                  </li>
+                }
+              </ul>
+            }
+
+            <p class="muted-note">
+              <a href="javascript:void(0)" (click)="loadHealth()">Refresh counts</a>
+            </p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>DDIA2 Companion Project (Local Demo)</span>
+      <span>Proxies <span class="mono">/api</span> to <span class="mono">http://localhost:8080</span></span>
+    </div>
+  </footer>
+</div>
