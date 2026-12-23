@@ -37,6 +37,14 @@ public class AlertController {
         return repository.getFeedPush(clinicianId, safeLimit);
     }
 
+    @GetMapping("/clinicians/{clinicianId}/feed/hybrid")
+    public List<AlertItem> getFeedHybrid(
+            @PathVariable long clinicianId,
+            @RequestParam(defaultValue = "50") int limit) {
+        int safeLimit = Math.min(Math.max(limit, 1), 200);
+        return repository.getFeedHybrid(clinicianId, safeLimit);
+    }
+
     @PostMapping("/alerts")
     public ResponseEntity<AlertItem> createAlert(
             @RequestParam(defaultValue = "pull") String mode,
@@ -44,7 +52,8 @@ public class AlertController {
         AlertItem created = switch (mode.toLowerCase()) {
             case "pull" -> repository.createAlertPull(request);
             case "push" -> repository.createAlertPush(request);
-            default -> throw new IllegalArgumentException("mode must be 'pull' or 'push'");
+            case "hybrid" -> repository.createAlertHybrid(request);
+            default -> throw new IllegalArgumentException("mode must be 'pull', 'push', or 'hybrid'");
         };
         return ResponseEntity.status(201).body(created);
     }

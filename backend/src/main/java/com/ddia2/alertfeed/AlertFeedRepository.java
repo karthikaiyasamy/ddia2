@@ -59,6 +59,44 @@ public class AlertFeedRepository {
     }
 
     /**
+     * Experiment 4: Hybrid fan-out.
+     * Merges precomputed normal alerts (clinician_feed) with live broadcast alerts (alerts where is_broadcast = true).
+     * Uses CROSS JOIN LATERAL so Postgres applies ORDER BY created_at DESC LIMIT ? per broadcast unit
+     * using idx_alerts_patient_created instead of scanning/sorting all broadcast alerts.
+     */
+    public List<AlertItem> getFeedHybrid(long clinicianId, int limit) {
+        String sql = """
+                (
+                    SELECT alert_id AS id, patient_id, alert_type, severity, message, created_at
+                    FROM clinician_feed
+                    WHERE clinician_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                )
+                UNION
+                (
+                    SELECT b.id, b.patient_id, b.alert_type, b.severity, b.message, b.created_at
+                    FROM care_assignments ca
+                    JOIN patients p ON p.id = ca.patient_id
+                    CROSS JOIN LATERAL (
+                        SELECT a.id, a.patient_id, a.alert_type, a.severity, a.message, a.created_at
+                        FROM alerts a
+                        WHERE a.patient_id = p.id
+                        ORDER BY a.created_at DESC
+                        LIMIT ?
+                    ) b
+                    WHERE ca.clinician_id = ?
+                      AND p.is_broadcast = TRUE
+                    ORDER BY b.created_at DESC
+                    LIMIT ?
+                )
+                ORDER BY created_at DESC
+                LIMIT ?
+                """;
+        return jdbc.query(sql, ALERT_ROW_MAPPER, clinicianId, limit, limit, clinicianId, limit, limit);
+    }
+
+    /**
      * Insert an alert only (used for pull mode).
      */
     @Transactional
@@ -72,6 +110,30 @@ public class AlertFeedRepository {
     @Transactional
     public AlertItem createAlertPush(CreateAlertRequest req) {
         AlertItem created = insertAlert(req);
+        fanOutToClinicianFeed(created);
+        return created;
+    }
+
+    /**
+     * Experiment 4: Hybrid write.
+     * Normal patients fan out to clinician_feed (fast reads).
+     * Broadcast ("celebrity") patients write 1 row to alerts only (no write storm).
+     */
+    @Transactional
+    public AlertItem createAlertHybrid(CreateAlertRequest req) {
+        AlertItem created = insertAlert(req);
+        Boolean isBroadcast = jdbc.queryForObject(
+                "SELECT is_broadcast FROM patients WHERE id = ?",
+                Boolean.class,
+                created.patientId()
+        );
+        if (!Boolean.TRUE.equals(isBroadcast)) {
+            fanOutToClinicianFeed(created);
+        }
+        return created;
+    }
+
+    private void fanOutToClinicianFeed(AlertItem created) {
         jdbc.update("""
                 INSERT INTO clinician_feed (clinician_id, alert_id, patient_id, alert_type, severity, message, created_at)
                 SELECT ca.clinician_id, ?, ?, ?, ?, ?, ?
@@ -86,7 +148,6 @@ public class AlertFeedRepository {
                 created.createdAt(),
                 created.patientId()
         );
-        return created;
     }
 
     private AlertItem insertAlert(CreateAlertRequest req) {
