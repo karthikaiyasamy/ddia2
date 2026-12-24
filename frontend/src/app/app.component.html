@@ -52,7 +52,7 @@
               [attr.aria-selected]="mode === 'pull'"
               (click)="selectMode('pull')"
             >
-              Pull Feed (Read-time Join)
+              Pull Feed
             </button>
             <button
               type="button"
@@ -62,7 +62,17 @@
               [attr.aria-selected]="mode === 'push'"
               (click)="selectMode('push')"
             >
-              Push Feed (Precomputed)
+              Push Feed
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.active]="mode === 'hybrid'"
+              [attr.aria-selected]="mode === 'hybrid'"
+              (click)="selectMode('hybrid')"
+            >
+              Hybrid Feed
             </button>
           </div>
 
@@ -100,7 +110,11 @@
           }
 
           @if (lastLoadMs !== null && !feedError) {
-            <div class="timing-bar" [class.push-bar]="lastLoadMode === 'push'">
+            <div
+              class="timing-bar"
+              [class.push-bar]="lastLoadMode === 'push'"
+              [class.hybrid-bar]="lastLoadMode === 'hybrid'"
+            >
               <span>
                 Loaded <strong>{{ alerts.length }}</strong> alerts via
                 <strong>{{ lastLoadMode }}</strong> mode for Clinician #{{ clinicianId }}.
@@ -155,6 +169,7 @@
               <div class="field">
                 <label for="newAlertMode">Write Mode</label>
                 <select id="newAlertMode" name="newAlertMode" [(ngModel)]="newAlertMode">
+                  <option value="hybrid">hybrid (normal -> push, broadcast -> pull)</option>
                   <option value="push">push (writes alerts + clinician_feed)</option>
                   <option value="pull">pull (writes alerts only)</option>
                 </select>

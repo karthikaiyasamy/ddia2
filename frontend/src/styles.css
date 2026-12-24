@@ -202,7 +202,7 @@ a:hover {
 /* PHSA-style segmented tabs */
 .mode-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   border: 1px solid var(--health-blue);
   border-radius: 2px;
   overflow: hidden;
@@ -333,6 +333,10 @@ a:hover {
 
 .timing-bar.push-bar {
   border-left-color: var(--health-green);
+}
+
+.timing-bar.hybrid-bar {
+  border-left-color: var(--health-teal);
 }
 
 .error-box {

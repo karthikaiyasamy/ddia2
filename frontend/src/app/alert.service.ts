@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-export type FeedMode = 'pull' | 'push';
+export type FeedMode = 'pull' | 'push' | 'hybrid';
 
 export interface AlertItem {
   id: number;

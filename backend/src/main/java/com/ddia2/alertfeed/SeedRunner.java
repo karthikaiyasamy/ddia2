@@ -14,11 +14,16 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
- * Deterministic seed runner.
- * Run only when passing --seed.
+ * Deterministic dataset generator for repeatable DDIA Chapter 2 load tests.
  *
- * Example:
- *   mvn spring-boot:run -Dspring-boot.run.arguments="--seed"
+ * <p>Runs only when {@code --seed} is passed on startup (for example,
+ * {@code mvn spring-boot:run -Dspring-boot.run.arguments="--seed"}). Uses a fixed PRNG seed
+ * ({@value #RANDOM_SEED}) so pull, push, and hybrid comparisons run against identical graph
+ * topology and alert distributions.
+ *
+ * <p>At the end of seeding, executes {@code ANALYZE} so Postgres query planner statistics match
+ * the freshly loaded tables. As seen in Experiment 4, skipping {@code ANALYZE} after bulk inserts
+ * can cause massive row-count misestimates (4 estimated vs 507,653 actual).
  */
 @Component
 public class SeedRunner implements ApplicationRunner {
@@ -32,6 +37,15 @@ public class SeedRunner implements ApplicationRunner {
     private final int assignmentsPerClinician;
     private final int numAlerts;
 
+    /**
+     * Builds the seed runner with configurable dataset sizes from {@code application.yml}.
+     *
+     * @param jdbc Spring {@link JdbcTemplate} connected to the target Postgres database
+     * @param numClinicians number of clinician rows to generate ({@code app.seed.clinicians})
+     * @param numPatients number of normal patient rows to generate ({@code app.seed.patients})
+     * @param assignmentsPerClinician patients assigned to each clinician ({@code app.seed.assignments-per-clinician})
+     * @param numAlerts historical alert rows spread across the last 30 days ({@code app.seed.alerts})
+     */
     public SeedRunner(
             JdbcTemplate jdbc,
             @Value("${app.seed.clinicians:500}") int numClinicians,
@@ -45,6 +59,15 @@ public class SeedRunner implements ApplicationRunner {
         this.numAlerts = numAlerts;
     }
 
+    /**
+     * Truncates all five tables, reloads deterministic synthetic data in batches, backfills
+     * {@code clinician_feed}, and refreshes planner statistics with {@code ANALYZE}.
+     *
+     * <p>No-op unless {@code --seed} is present in {@code args}, keeping normal restarts safe.
+     * Alerts are flushed in batches of 1,000 rows to balance JDBC round-trips against heap usage.
+     *
+     * @param args Spring Boot application arguments checked for {@code --seed}
+     */
     @Override
     public void run(ApplicationArguments args) {
         if (!args.containsOption("seed")) {
